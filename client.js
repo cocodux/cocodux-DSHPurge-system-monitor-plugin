@@ -97,7 +97,7 @@ window.__ModuleLoader__.load({
       'upd.restart': 'Restart the Harness to load the new version.',
       'upd.installed': 'Installed v{version}. Restart the Harness to load it.',
       'upd.failed': 'The update did not complete.',
-      'upd.checkedAt': 'checked {when}',
+      'upd.checkedAt': 'last checked {when}',
       'upd.source': 'Releases',
       'upd.hint': 'Downloads this bundle\'s release archive and installs it into the profile with dsh plugin add.',
     }
@@ -177,7 +177,7 @@ window.__ModuleLoader__.load({
       'upd.restart': '重启 Harness 后新版本才生效。',
       'upd.installed': '已安装 v{version}，重启 Harness 后生效。',
       'upd.failed': '更新没有完成。',
-      'upd.checkedAt': '{when} 检查',
+      'upd.checkedAt': '上次检查 {when}',
       'upd.source': '发行版',
       'upd.hint': '下载本插件的发行归档，用 dsh plugin add 装进当前 profile。',
     }
@@ -729,7 +729,7 @@ window.__ModuleLoader__.load({
                 : (current && !error ? t('upd.upToDate') : (error ? t('upd.failed') : '…')),
               info?.checkedAt
                 ? h('span', { key: 'at', className: 'sm-updatedt' },
-                    ` · ${fill('upd.checkedAt', { when: formatClock(info.checkedAt) })}`)
+                    ` · ${fill('upd.checkedAt', { when: formatClock(info.checkedAt).slice(0, 5) })}`)
                 : null,
             ]),
             error ? h('p', { key: 'err', className: 'sm-updateerr' }, String(error)) : null,

@@ -86,6 +86,20 @@ window.__ModuleLoader__.load({
       'err.network': 'The Host did not answer.',
       'err.generic': 'The reading failed.',
       'err.stale': 'No new reading',
+      'upd.title': 'Version and updates',
+      'upd.current': 'Installed',
+      'upd.check': 'Check for updates',
+      'upd.checking': 'Checking…',
+      'upd.upToDate': 'Up to date',
+      'upd.available': 'v{latest} is available',
+      'upd.apply': 'Update to v{latest}',
+      'upd.applying': 'Downloading and installing…',
+      'upd.restart': 'Restart the Harness to load the new version.',
+      'upd.installed': 'Installed v{version}. Restart the Harness to load it.',
+      'upd.failed': 'The update did not complete.',
+      'upd.checkedAt': 'checked {when}',
+      'upd.source': 'Releases',
+      'upd.hint': 'Downloads this bundle\'s release archive and installs it into the profile with dsh plugin add.',
     }
 
     const zh = {
@@ -152,6 +166,20 @@ window.__ModuleLoader__.load({
       'err.network': 'Host 没有响应。',
       'err.generic': '本次读取失败。',
       'err.stale': '没有新采样',
+      'upd.title': '版本与更新',
+      'upd.current': '已安装',
+      'upd.check': '检查更新',
+      'upd.checking': '检查中…',
+      'upd.upToDate': '已是最新',
+      'upd.available': '有新版 v{latest}',
+      'upd.apply': '更新到 v{latest}',
+      'upd.applying': '正在下载并安装…',
+      'upd.restart': '重启 Harness 后新版本才生效。',
+      'upd.installed': '已安装 v{version}，重启 Harness 后生效。',
+      'upd.failed': '更新没有完成。',
+      'upd.checkedAt': '{when} 检查',
+      'upd.source': '发行版',
+      'upd.hint': '下载本插件的发行归档，用 dsh plugin add 装进当前 profile。',
     }
 
     const css = `
@@ -229,6 +257,17 @@ window.__ModuleLoader__.load({
 .sm-procs td.name{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sm-note{color:var(--dsw-alias-label-secondary);font-size:12px}
 .sm-error{color:var(--dsw-alias-state-error-primary);font-size:12.5px}
+.sm-update{padding:12px 14px}
+.sm-updatebody{display:flex;flex-direction:column;gap:8px;font-size:12.5px;min-width:0}
+.sm-updatebody p{margin:0;color:var(--dsw-alias-label-primary)}
+.sm-updatedt{color:var(--dsw-alias-label-secondary)}
+.sm-updateactions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sm-updateactions button{font:inherit;font-size:12.5px;padding:4px 12px;border-radius:8px;cursor:pointer;border:.5px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary)}
+.sm-updateactions button:disabled{opacity:.55;cursor:default}
+.sm-updateactions a{font-size:12.5px;color:var(--dsw-alias-brand-primary)}
+.sm-updateerr{color:var(--dsw-alias-state-error-primary)}
+.sm-updateok{color:var(--dsw-alias-state-success-primary)}
+.sm-updatehint{color:var(--dsw-alias-label-secondary);font-size:11.5px}
 .sm-inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 `
 
@@ -625,6 +664,106 @@ window.__ModuleLoader__.load({
         ])
       }
 
+      function UpdateBar() {
+        const [phase, setPhase] = React.useState('idle')
+        const [info, setInfo] = React.useState(null)
+        const [error, setError] = React.useState(null)
+        const [result, setResult] = React.useState(null)
+
+        async function load(force) {
+          setPhase('checking')
+          setError(null)
+          try {
+            const body = await request(`/update/check${force ? '?force=1' : ''}`)
+            setInfo(body)
+            if (body?.error) setError(body.error)
+            setPhase('idle')
+          } catch (failure) {
+            setError(failure?.message || t('upd.failed'))
+            setPhase('idle')
+          }
+        }
+
+        React.useEffect(() => { void load(false) }, [])
+
+        async function apply() {
+          setPhase('applying')
+          setError(null)
+          setResult(null)
+          try {
+            const response = await fetch(`${API}/update/apply`, {
+              method: 'POST',
+              headers: { accept: 'application/json' },
+              credentials: 'same-origin',
+              body: '{}',
+            })
+            const body = await response.json().catch(() => null)
+            if (!response.ok || !body?.ok) {
+              setError(body?.error || `HTTP ${response.status}`)
+              setResult(body ?? null)
+            } else {
+              setResult(body)
+            }
+          } catch (failure) {
+            setError(failure?.message || t('upd.failed'))
+          } finally {
+            setPhase('idle')
+          }
+        }
+
+        const current = info?.current ?? null
+        const latest = info?.latest ?? null
+        const hasUpdate = info?.hasUpdate === true
+        const busy = phase === 'checking' || phase === 'applying'
+
+        return h('section', { className: 'sm-panel sm-update' }, [
+          h('div', { key: 'head', className: 'sm-panelhead' }, [
+            h('h2', { key: 'title' }, t('upd.title')),
+            h('span', { key: 'version', className: 'sm-pill', title: t('upd.current') },
+              current ? `v${current}` : '…'),
+          ]),
+          h('div', { key: 'body', className: 'sm-updatebody' }, [
+            h('p', { key: 'state' }, [
+              hasUpdate && latest
+                ? fill('upd.available', { latest })
+                : (current && !error ? t('upd.upToDate') : (error ? t('upd.failed') : '…')),
+              info?.checkedAt
+                ? h('span', { key: 'at', className: 'sm-updatedt' },
+                    ` · ${fill('upd.checkedAt', { when: formatClock(info.checkedAt) })}`)
+                : null,
+            ]),
+            error ? h('p', { key: 'err', className: 'sm-updateerr' }, String(error)) : null,
+            result?.ok
+              ? h('p', { key: 'ok', className: 'sm-updateok' },
+                  `${fill('upd.installed', { version: result.installed })} ${t('upd.restart')}`)
+              : null,
+            h('div', { key: 'actions', className: 'sm-updateactions' }, [
+              h('button', {
+                key: 'check',
+                type: 'button',
+                disabled: busy,
+                onClick: () => { void load(true) },
+              }, phase === 'checking' ? t('upd.checking') : t('upd.check')),
+              hasUpdate
+                ? h('button', {
+                    key: 'apply',
+                    type: 'button',
+                    disabled: busy,
+                    onClick: () => { void apply() },
+                  }, phase === 'applying' ? t('upd.applying') : fill('upd.apply', { latest }))
+                : null,
+              h('a', {
+                key: 'source',
+                href: `https://github.com/cocodux/dsh-system-monitor/releases`,
+                target: '_blank',
+                rel: 'noreferrer noopener',
+              }, t('upd.source')),
+            ]),
+            h('p', { key: 'hint', className: 'sm-updatehint' }, t('upd.hint')),
+          ]),
+        ])
+      }
+
       function MonitorPage() {
         useLocaleTick()
         const [snapshot, setSnapshot] = React.useState(null)
@@ -773,6 +912,7 @@ window.__ModuleLoader__.load({
           snapshot ? h(Facts, { key: 'facts', host, processes: snapshot.processes }) : null,
           snapshot ? h(Disks, { key: 'disks', storage }) : null,
           snapshot ? h(Processes, { key: 'procs', processes: snapshot.processes }) : null,
+          h(UpdateBar, { key: 'update' }),
         ]))
       }
 

@@ -14,11 +14,13 @@
  */
 import fsp from 'node:fs/promises'
 import os from 'node:os'
+import { applyUpdate, checkUpdate, localVersion, REPOSITORY } from './update.js'
 
 export const name = 'system-monitor'
 export const inject = ['webServer']
 
 const API = '/api/system-monitor'
+const PACKAGE_NAME = 'dsh-system-monitor'
 const DEFAULT_INTERVAL_MS = 2000
 const DEFAULT_POINTS = 90
 const MAX_PIDS = 400
@@ -415,4 +417,84 @@ export function apply(ctx, config) {
       }
     },
   }), 'system-monitor: snapshot route')
+
+  // ---- version and online update ------------------------------------------
+  // Nothing here runs unless the page asks: no timer, no background request.
+  let updateBusy = false
+  let installedVersion = null
+  void localVersion().then((value) => { installedVersion = value }).catch(() => {})
+
+  const wantsJson = (req) => String(req.headers?.accept ?? '').includes('application/json')
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: `${API}/version`,
+    handler: (req, res) => {
+      if (reject(req, res)) return
+      if (req.method !== 'GET') {
+        sendJson(res, 405, { error: 'use GET' })
+        return
+      }
+      sendJson(res, 200, {
+        name: PACKAGE_NAME,
+        version: installedVersion,
+        repository: REPOSITORY,
+        releasePage: `https://github.com/${REPOSITORY}/releases`,
+        profile: process.env.DSH_PROFILE || null,
+        node: process.version,
+        busy: updateBusy,
+      })
+    },
+  }), 'system-monitor: version route')
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: `${API}/update/check`,
+    handler: async (req, res) => {
+      if (reject(req, res)) return
+      if (req.method !== 'GET') {
+        sendJson(res, 405, { error: 'use GET' })
+        return
+      }
+      const force = /(?:^|[?&])force=1(?:&|$)/.test(req.url ?? '')
+      try {
+        sendJson(res, 200, await checkUpdate({ force }))
+      } catch (error) {
+        sendJson(res, 500, { error: error?.message ?? String(error) })
+      }
+    },
+  }), 'system-monitor: update check route')
+
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: `${API}/update/apply`,
+    handler: async (req, res) => {
+      if (reject(req, res)) return
+      if (req.method !== 'POST') {
+        sendJson(res, 405, { error: 'use POST' })
+        return
+      }
+      if (!wantsJson(req)) {
+        // A plain browser navigation must not be able to start an install.
+        sendJson(res, 400, { error: 'send accept: application/json' })
+        return
+      }
+      if (updateBusy) {
+        sendJson(res, 409, { error: 'an update is already running' })
+        return
+      }
+      updateBusy = true
+      try {
+        const result = await applyUpdate({})
+        sendJson(res, result.ok ? 200 : 500, result)
+        if (result.ok) {
+          ctx.logger?.info?.(`system-monitor: installed v${result.installed}; restart to load it`)
+        }
+      } catch (error) {
+        sendJson(res, 500, { error: error?.message ?? String(error) })
+      } finally {
+        updateBusy = false
+      }
+    },
+  }), 'system-monitor: update apply route')
 }

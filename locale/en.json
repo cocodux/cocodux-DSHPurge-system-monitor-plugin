@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "System monitor",
+    "description": "Shows how the machine running this Harness is doing, on one page in the left sidebar. Three gauges lead with the current processor, memory and storage use, and each one keeps an area chart of the last few minutes sampled by the Host, so a spike stays visible after it happened. Below them: a bar per logical core, host facts (hostname, system, kernel, architecture, processor model, uptime, load average, process count), every device-backed volume with its used and free space (the storage dial follows the volume closest to full, because a sum can look comfortable while one partition is nearly out), and the five processes holding the most resident memory. The Host samples once every two seconds; the page reads that sample, pauses on request, and skips its poll while the tab is hidden. Processor, memory and process figures come from the operating system; the volume list comes from the mount table and is empty on a platform without one. Nothing leaves this machine and nothing is written to disk: the history lives in Host memory and restarts empty when the plugin reloads. Turn the plugin off and the sidebar entry, the page and its /api/system-monitor route disappear; no session data is touched.",
+    "detail": "docs/DETAIL.md"
+  }
+}

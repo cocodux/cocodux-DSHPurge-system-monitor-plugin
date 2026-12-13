@@ -1,6 +1,6 @@
 {
   "name": "dsh-system-monitor",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Left-sidebar system monitor for DeepSeek Harness: live CPU, memory and storage gauges with their recent history, per-core bars, host facts, device-backed volumes and the largest processes.",
   "type": "module",
   "main": "index.js",

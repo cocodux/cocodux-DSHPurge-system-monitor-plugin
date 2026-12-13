@@ -754,7 +754,7 @@ window.__ModuleLoader__.load({
                 : null,
               h('a', {
                 key: 'source',
-                href: `https://github.com/cocodux/dsh-system-monitor/releases`,
+                href: `https://github.com/cocodux/cocodux-DSHPurge-system-monitor-plugin/releases`,
                 target: '_blank',
                 rel: 'noreferrer noopener',
               }, t('upd.source')),

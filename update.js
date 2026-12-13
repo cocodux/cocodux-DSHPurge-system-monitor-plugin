@@ -21,7 +21,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { spawn } from 'node:child_process'
 
-export const REPOSITORY = 'cocodux/dsh-system-monitor'
+export const REPOSITORY = 'cocodux/cocodux-DSHPurge-system-monitor-plugin'
 export const PACKAGE_NAME = 'dsh-system-monitor'
 export const STATE_DIR_NAME = 'system-monitor'
 

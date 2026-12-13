@@ -51,14 +51,14 @@ dsh plugin --profile web remove dsh-system-monitor
 | 能力 | 说明 |
 |---|---|
 | 看当前版本 | 直接读 `package.json`，页面显示 `v1.1.0` 这样的标签 |
-| 检查更新 | 点一次才请求 `https://api.github.com/repos/cocodux/dsh-system-monitor/releases/latest`，结果缓存 10 分钟 |
+| 检查更新 | 点一次才请求 `https://api.github.com/repos/cocodux/cocodux-DSHPurge-system-monitor-plugin/releases/latest`，结果缓存 10 分钟 |
 | 一键更新 | 有新版时出现按钮：下载该发行版的 tgz → `dsh plugin add <本地 tgz>` → 提示重启 |
 
 **更新完必须重启 Harness**。替换已安装的包不会加载新的模块代际，页面刷新只是换前端。
 
 装更新的约束（都在 Host 里硬校验，不是提示）：
 
-- 只认 `cocodux/dsh-system-monitor` 这一个仓库的发行版；
+- 只认 `cocodux/cocodux-DSHPurge-system-monitor-plugin` 这一个仓库的发行版；
 - 资产名必须匹配 `dsh-system-monitor-<x.y.z>.tgz`；
 - 资产地址必须是 `https://github.com/dsh-system-monitor/releases/download/…`，别的域名或别的仓库一律拒装；
 - 安装只跑一条固定命令，不拼 shell，不碰 profile 文件。
@@ -66,7 +66,7 @@ dsh plugin --profile web remove dsh-system-monitor
 页面之外也能更新：
 
 ```bash
-dsh plugin --profile web add https://github.com/cocodux/dsh-system-monitor/releases/latest/download/dsh-system-monitor-<version>.tgz
+dsh plugin --profile web add https://github.com/cocodux/cocodux-DSHPurge-system-monitor-plugin/releases/latest/download/dsh-system-monitor-<version>.tgz
 ```
 
 ## 兼容性

@@ -43,7 +43,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/cocodux/dsh-system-monitor.git"
+    "url": "git+https://github.com/cocodux/cocodux-DSHPurge-system-monitor-plugin.git"
   },
   "keywords": [
     "dsh",
